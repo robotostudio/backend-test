@@ -62,26 +62,55 @@ This is the real task. Three pieces that have to work together.
 
 ### 3. An SEO and indexing view inside Studio
 
-Everything so far has been backend code. This one is Studio work, and it's where most people find out how much of Sanity they actually know.
+Everything so far has been backend code. This one is Studio work, and it's where most people find out how much of Sanity they actually know. It's also the task people most often haven't done before, so here's more detail.
 
-The SEO fields already exist — `apps/studio/utils/seo-fields.ts`, spread into `blog` and the other document types. Editors fill them in blind. They can't see what they're producing and they can't see whether it worked.
+**The problem.** The SEO fields already exist in `apps/studio/utils/seo-fields.ts` and get spread into `blog`. Editors fill them in blind. They can't see what they're producing, they can't tell whether they've gone over a sensible length, and they have no idea whether the post is actually in the search index.
 
-Give a blog post a second tab, next to the editor, that answers three questions about the document currently open:
+**What you're building.** Open a blog post in Studio and you get one tab: the edit form. Add a second one next to it. Roughly this:
 
-**How will this look in search results?** A preview of the title and description as a search engine would render them, truncation and all. `seoTitle` and `seoDescription` where they're set, sensible fallbacks where they aren't.
+```
+┌─ Editor ─┬─ SEO & Index ────────────────────────────┐
+│                                                     │
+│  Search preview                                     │
+│  ┌───────────────────────────────────────────────┐  │
+│  │ yoursite.com › blog › how-to-make-coffee      │  │
+│  │ How to Make Coffee | Acme Blog                │  │
+│  │ Everything we learned about grind size, water │  │
+│  │ temperature and why your beans are stale…     │  │
+│  └───────────────────────────────────────────────┘  │
+│                                                     │
+│  Checks                                             │
+│  ✓  Meta title set — 34 characters                  │
+│  ✗  Description too short — 98 characters           │
+│  ✓  Image set                                       │
+│  ✓  Indexing allowed                                │
+│                                                     │
+│  Search index                                       │
+│  ✗  Not found in Algolia — but this post is         │
+│     published. Something is out of sync.            │
+└─────────────────────────────────────────────────────┘
+```
 
-**Is anything wrong with it?** A short list of checks with clear pass or fail. Description too short, missing title, `seoNoIndex` quietly switched on, no image. The schema already has an opinion about description length — go and find it rather than inventing your own number.
+Read-only. It reports, it doesn't edit. Nothing in here writes back to the document.
 
-**Is this post actually in the search index right now?** Ask Algolia, from the pane, and say. Found or not found. And when the index disagrees with the document — published but absent, or `seoNoIndex` set but present anyway — say that too, loudly.
+**The three pieces.**
 
-Two things we'll be checking:
+*Search preview.* Title, URL and description laid out the way a search result looks, including truncation at the point a search engine would cut it. The fields tell you their own fallback rules — read the `description` on each one in `seo-fields.ts`. `seoTitle` falls back to the post title, `seoDescription` to the post description, `seoImage` to the main image. Character counts next to the fields you're counting.
 
-- **It updates as the editor types.** Not on save, not on publish. Someone editing a description watches the preview and the character count move. This is the part that separates people who have built a Studio component from people who have read about one.
+*Checks.* Pass or fail, with the reason. At minimum: is the meta title set, is the description a sensible length, is there an image, and is `seoNoIndex` switched on. Two notes on lengths — the `blog` schema already has an opinion about description length, so use that rather than inventing a number; and there's no title limit anywhere in the schema, so if you enforce one, justify it in `NOTES.md`.
+
+*Index status.* Ask Algolia whether this document is in the index right now, and say so. You control what you used as the object ID back in task 2, so you know what to look it up by. Then compare what you found against the document in front of you and call out the disagreements — published but missing from the index, or `seoNoIndex` set but sitting in the index anyway. That comparison is the most useful thing on the panel.
+
+**Where it plugs in.** `apps/studio/structure.ts` builds Studio's navigation. Grep it for `.views(` — there's already one call declaring which views a document gets. That's the seam you're extending, and it'll tell you what the API is called. `apps/studio/components/url-slug/validation-messages.tsx` is an existing custom Studio component if you want to see the shape of one. `@sanity/ui` is already a dependency; build with it so your tab looks like the rest of Studio rather than a bootstrapped web page.
+
+Studio hands your component information about the document that's open. Read carefully what it gives you — the difference between the versions it hands you is the whole of the next requirement.
+
+**Two things we'll be checking:**
+
+- **It updates as the editor types.** Not on save, not on publish. Someone editing a description watches the preview and the character count move as they type. This is the part that separates people who have built a Studio component from people who have read about one.
 - **Whatever key you use to reach Algolia from here runs in a browser.** Choose accordingly.
 
-`apps/studio/components/url-slug/validation-messages.tsx` is an existing custom component, and `apps/studio/structure.ts` is where Studio's navigation gets assembled. Both are worth reading first. The Studio already depends on `@sanity/ui` — use it, so your tab looks like it belongs.
-
-This one has a nice side effect: build it properly and it becomes the tool that tells you whether task 2 works.
+Nice side effect: build this properly and it becomes the tool that tells you whether task 2 works.
 
 ### Bonus — make the deployed site faster
 
