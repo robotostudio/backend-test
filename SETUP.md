@@ -88,9 +88,17 @@ cd apps/studio
 npx sanity dataset import seed-data.tar.gz production --replace
 ```
 
-That gives you twenty-odd blog posts and a few authors, which is enough to see pagination behave and enough to tell whether your index is complete.
+That gives you 21 blog posts, 8 pages, 3 authors and 7 FAQs, which is enough to see pagination behave and enough to tell whether your index is complete. Every post has a `category`, one of six values, so the filter in task 2c has something to filter on. Check it landed:
 
-Add a couple of your own on top, and leave at least one as an unpublished draft. You'll want it later.
+```sh
+npx sanity documents query '{"blog": count(*[_type=="blog"]), "withCategory": count(*[_type=="blog" && defined(category)]), "page": count(*[_type=="page"]), "author": count(*[_type=="author"])}'
+```
+
+Expect `21, 21, 8, 3`. If any of those is 0, the import did not run against the dataset the apps are pointed at. Fix that before anything else, or every task will look broken for the wrong reason.
+
+One of the seeded pages, `/benchmark/nesting`, already carries the newsletter block. That is the page you will wire up in task 1; you can also drop the block onto the homepage in Studio if you'd rather test there.
+
+Add a couple of blog posts of your own on top, and leave at least one as an unpublished draft. You'll want it later.
 
 ## 6. Deploy to Vercel — do this before task 2
 
@@ -145,4 +153,13 @@ npx sanity dataset export production ../../dataset.tar.gz
 
 We read it alongside your code. A feature that only works against content living on your laptop isn't finished.
 
-Then check the four things in the README's submitting list: fork link, Sanity invites, Algolia search-only key, live URL.
+Deploy the Studio as well:
+
+```sh
+cd apps/studio
+npx sanity deploy
+```
+
+It asks for a hostname the first time and writes `SANITY_STUDIO_APP_ID` back for you. Set `SANITY_STUDIO_PRESENTATION_URL` to your Vercel URL first, and add the Studio's own URL to **API → CORS origins** in sanity.io/manage or it will not load.
+
+Then check the five things in the README's submitting list: fork link, Sanity invites, Algolia search-only key, live site URL, live Studio URL. And one more, because it is the one people skip: open **API → Webhooks** in sanity.io/manage and confirm the webhook is there, enabled, and pointed at your Vercel URL.

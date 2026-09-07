@@ -34,8 +34,9 @@ Warm-up, and the smallest of the three.
 - `POST /api/newsletter` validates the address and writes the document.
 - The same address twice doesn't create two records.
 - Bad input gets a sensible status code, not a 500.
+- It is a public POST. Nothing stops a script filling your dataset with junk unless you put something there. Rate limit it, and say in `NOTES.md` where the limit lives and what it is.
 
-Scope: the schema and the route, tested with `curl`. There's an unwired newsletter block in `packages/sanity-blocks` — leave it alone. You're not sending an email either. Storing it is the whole job.
+Scope: the schema, the route, and the form on the site. There's a newsletter block in `packages/sanity-blocks/src/subscribe-newsletter` that renders a form and posts it nowhere. Wire it to your route so that typing an address into the block on a page and pressing Subscribe creates the document. Find where the block gets its props and what a browser form actually sends; `curl` with a JSON body is not the same request. Put the block on at least one page in your dataset so we can try it. You're not sending an email. Storing it, from the site, is the whole job.
 
 ### 2. Move search onto Algolia
 
@@ -51,13 +52,15 @@ This is the real task. Three pieces that have to work together.
 
 **b. Backfill.** Your index starts empty and your dataset doesn't. Write something that gets existing content in — a script, a route, your call. It must be safe to run twice.
 
+Index settings are code, not dashboard clicks. Set `searchableAttributes` and `attributesForFaceting` from the backfill. Left unset, Algolia searches every field, `objectID` and `slug` included, and we will check the settings endpoint.
+
 **c. Search.** Rewrite `/api/blog/search` to query Algolia instead of Fuse.
 
 - Keep the existing `q` parameter working.
 - Add pagination. The current route hardcodes ten results and offers no way to reach the eleventh.
 - The existing caller is `apps/web/src/hooks/use-blog-search.ts` and it expects a bare array. Changing the response shape is fine — update the hook with it. Leaving it broken is not.
-- Add one filter of your choosing — author, tag, date, whatever you can justify.
-- The endpoint is public and every call now costs money. Deal with that.
+- Add one filter of your choosing — author, category, date, whatever you can justify. Every seed post carries a `category`, six values across 21 posts, so that one has real data behind it. Whichever you pick, it has to work from the site, not only from `curl`.
+- The endpoint is public and every call now costs money. A cache is not enough; a loop of random queries walks straight past it. Rate limit it, and bound `q` and `page`. Say what the limit is in `NOTES.md`.
 - The Algolia **admin** key must never reach the browser. Search-only keys exist for a reason.
 
 ### 3. An SEO and indexing view inside Studio
@@ -156,7 +159,9 @@ Proof you ran it. For each of these, the exact command you used and the actual o
 8. The Studio tab correctly reports one post that's in the index and one that isn't
 9. Bonus, if you did it: both PageSpeed report links, before and after, mobile
 
-Paste real terminal output, real JSON, real screenshots. Seven and eight want a short screen recording or a couple of before-and-after shots — a still frame can't show something updating as you type. We read all of this closely.
+Paste real terminal output, real JSON, real screenshots. We read all of this closely.
+
+Seven and eight need a screen recording. Not optional, not stills: a still frame can't show something updating as you type. Loom, CleanShot, QuickTime, a phone pointed at the screen, whatever is nearest. Under three minutes, link in `VERIFY.md`. No recording means seven and eight score zero.
 
 ### `NOTES.md`
 
@@ -180,14 +185,15 @@ Worth saying plainly: this one doesn't come out of a single prompt. The parts th
 
 ## Submitting
 
-We need to open four things: your code, your content, your index, and the site running. If one is missing or locked we can't review what you did, and we'll have to pass. Check all four before you reply.
+We need to open five things: your code, your content, your index, the site running, and the Studio running. If one is missing or locked we can't review what you did, and we'll have to pass. Check all five before you reply.
 
 1. **Code.** Your fork is public, so just send the link. Nothing to invite us to.
-2. **Content.** In sanity.io/manage, open your project → **Members → Invite** and add `hrithik@robotostudio.com` and `jono@robotostudio.com`.
+2. **Content.** In sanity.io/manage, open your project → **Members → Invite** and add `hrithik@robotostudio.com` and `jono@robotostudio.com`. We will open the **API → Webhooks** page of that project. Task 2a is graded on the webhook that exists there and what it has delivered, not on locally signed requests.
 3. **Search index.** Send your Algolia application ID, index name, and a **search-only** key so we can query it ourselves. Not the admin key. Ever.
-4. **The running site.** Deploy to Vercel and send the production URL. It must be publicly reachable — open it in a private window before you send it. Don't invite us to your Vercel team; the URL is all we need.
-5. Include your dataset export (see [SETUP.md](SETUP.md)), `VERIFY.md` and `NOTES.md` in the repo.
-6. Reply to the email with the fork link, the production URL, and roughly how long you spent.
+4. **The running site.** Deploy to Vercel and send the production URL. It must be publicly reachable — open it in a private window before you send it. Don't invite us to your Vercel team; the URL is all we need. Put the same URL at the top of `NOTES.md`.
+5. **The running Studio.** `npx sanity deploy` from `apps/studio` and send that URL too. Task 3 lives in Studio; if we have to clone your repo to see the tab, we can't grade it the way we grade the site. Set `SANITY_STUDIO_PRESENTATION_URL` to your Vercel URL before you deploy so the preview and the SEO pane point at production.
+6. Include your dataset export (see [SETUP.md](SETUP.md)), `VERIFY.md` and `NOTES.md` in the repo. `VERIFY.md` must contain pasted output, not a description of what the output would be. A recording link that still says "paste here" counts as no recording.
+7. Reply to the email with the fork link, both URLs, and roughly how long you spent.
 
 ## What happens next
 
